@@ -1,201 +1,242 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronDown, Gift, IndianRupee, Users, Building, GraduationCap, Globe, Award, Sparkles, Sun, Star } from 'lucide-react';
+import { Award, BarChart2, Briefcase, Building, ChevronDown, ChevronUp, Globe, Gift, IndianRupee, Megaphone, Star, Target, ThumbsUp, Users, X } from 'lucide-react';
 
-// --- Mock Initial Data ---
+// --- MOCK DATA ---
+const initialAmbassadors = [
+    { id: 1, name: 'Anjali Mehta' },
+    { id: 2, name: 'Rajesh Kumar' },
+    { id: 3, name: 'Priya Sharma' },
+];
+
 const initialDonations = [
-    { id: 1, name: 'Ravi Sharma', bitsId: '2000A7PS007P', role: 'VP of Engineering, Google', location: 'Mountain View, USA', amount: 250000, region: 'International', department: 'CS', cause: 'Technology & Labs', memory: 'Late night project sessions at the IPC!' },
-    { id: 2, name: 'Priya Singh', bitsId: '2000B3A3123P', role: 'Founder, Ather Energy', location: 'Bengaluru, India', amount: 200000, region: 'South', department: 'EEE', cause: 'Student Scholarships', memory: 'Winning the dance competition at Oasis \'98.' },
-    { id: 3, name: 'Amit Patel', bitsId: '2000A1PS234P', role: 'Director of Operations, Tata Motors', location: 'Pune, India', amount: 150000, region: 'West', department: 'Mech', cause: 'Campus Infrastructure', memory: 'Those unforgettable trips to Sharma\'s.' },
-    { id: 4, name: 'Sunita Reddy', bitsId: '2000A4PS456P', role: 'Lead Scientist, Dr. Reddy\'s Labs', location: 'Hyderabad, India', amount: 175000, region: 'South', department: 'Chem', cause: 'Faculty Development', memory: '' },
-    { id: 5, name: 'Vikram Kumar', bitsId: '2000A7PS010P', role: 'Principal SDE, Amazon', location: 'Seattle, USA', amount: 225000, region: 'International', department: 'CS', cause: 'Technology & Labs', memory: 'Remember the LAN gaming nights? Good times.' },
+    { id: 1, name: 'Ravi Sharma', bitsId: '2000A7PS007P', amount: 250000, bhawan: 'Ram', discipline: 'CS', location: 'USA', referrerId: 1, message: 'Go BITS!', anonymous: false },
+    { id: 2, name: 'Priya Singh', bitsId: '2000B3A3123P', amount: 200000, bhawan: 'Gandhi', discipline: 'EEE', location: 'India', referrerId: 2, message: 'Proud to contribute.', anonymous: false },
+    { id: 3, name: 'Amit Patel', bitsId: '2000A1PS234P', amount: 150000, bhawan: 'Shankar', discipline: 'Mech', location: 'India', referrerId: 1, message: '', anonymous: true },
+    { id: 4, name: 'Sunita Reddy', bitsId: '2000A4PS456P', amount: 175000, bhawan: 'Vyas', discipline: 'Chem', location: 'USA', referrerId: 3, message: 'For the future leaders!', anonymous: false },
+    { id: 5, name: 'Vikram Kumar', bitsId: '2000A7PS010P', amount: 225000, bhawan: 'Ram', discipline: 'CS', location: 'UK', referrerId: 2, message: 'Great initiative!', anonymous: false },
+    { id: 6, name: 'Sneha Desai', bitsId: '2000B2A890P', amount: 300000, bhawan: 'Meera', discipline: 'EEE', location: 'Singapore', referrerId: 1, message: '', anonymous: false },
 ];
 
-const causes = {
-    'Student Scholarships': { goal: 500000, icon: GraduationCap },
-    'Campus Infrastructure': { goal: 750000, icon: Building },
-    'Technology & Labs': { goal: 600000, icon: Globe },
-    'Faculty Development': { goal: 400000, icon: Award },
-    'Student Life & Activities': { goal: 300000, icon: Sparkles },
-};
+const campaignGoal = 100000000; // 10 Crore
 
-const donationTiers = [
-    { name: 'BITS Spark', amount: 5000, icon: Sparkles },
-    { name: 'BITS Beacon', amount: 10000, icon: Sun },
-    { name: 'BITS Luminary', amount: 25000, icon: Star },
+const milestones = [
+    { threshold: 10000000, reward: 'Unlock: Batch Photo - Oasis \'00', unlocked: false },
+    { threshold: 25000000, reward: 'Unlock: Reunion Perk - Priority Bar Access', unlocked: false },
+    { threshold: 50000000, reward: 'Unlock: Video - APOGEE \'01 Highlights', unlocked: false },
+    { threshold: 75000000, reward: 'Unlock: Batch Secret - The Library Incident', unlocked: false },
+    { threshold: 100000000, reward: 'GOAL REACHED! Special Reunion Surprise!', unlocked: false },
 ];
 
-// --- Helper Components ---
-const Card = ({ children, className = '' }) => (
-    <div className={`bg-[#fdf6e3] rounded-lg border border-[#d2b48c] shadow-lg p-6 ${className}`}>
-        {children}
+// --- HELPER COMPONENTS ---
+const Card = ({ children, className = '' }) => <div className={`bg-gray-800/50 rounded-xl border border-gray-700/50 shadow-lg p-6 backdrop-blur-sm ${className}`}>{children}</div>;
+const StatCard = ({ icon, title, value, color }) => (
+    <div className="bg-gray-800/60 p-4 rounded-lg flex items-center">
+        <div className={`p-3 rounded-lg mr-4 ${color}`}>{icon}</div>
+        <div>
+            <p className="text-sm text-gray-400">{title}</p>
+            <p className="text-2xl font-bold text-white">{value}</p>
+        </div>
     </div>
 );
 
-const LeaderboardItem = ({ rank, name, amount, icon }) => (
-    <li className="flex items-center justify-between py-3 border-b border-[#f5e5c5] last:border-b-0">
-        <div className="flex items-center space-x-4"><span className="font-bold text-lg text-[#a0522d] w-6 text-center">{rank}.</span><div className="flex items-center space-x-3">{icon}<span className="font-semibold text-[#000080]">{name}</span></div></div>
-        <span className="font-bold text-[#000080] flex items-center"><IndianRupee size={16} className="mr-1"/>{amount.toLocaleString('en-IN')}</span>
-    </li>
-);
-
-const ProgressBar = ({ cause, current, goal, icon: Icon }) => {
-    const percentage = Math.min((current / goal) * 100, 100);
-    return (
-        <div>
-            <div className="flex justify-between items-center mb-1">
-                <div className="flex items-center"><Icon className="w-5 h-5 mr-2 text-[#a0522d]" /><span className="font-bold text-[#000080]">{cause}</span></div>
-                <span className="text-sm font-semibold text-[#a0522d]">₹{current.toLocaleString('en-IN')} / ₹{goal.toLocaleString('en-IN')}</span>
-            </div>
-            <div className="w-full bg-[#f5e5c5] rounded-full h-4 border border-[#d2b48c]"><div className="bg-[#d2b48c] h-full rounded-full" style={{ width: `${percentage}%` }}></div></div>
-        </div>
-    );
-};
-
-// --- Main App Component ---
+// --- MAIN APP COMPONENT ---
 export default function App() {
     const [donations, setDonations] = useState(initialDonations);
-    const [formData, setFormData] = useState({
-        name: '', bitsId: '', role: '', location: '', amount: '',
-        region: 'North', department: 'CS', cause: Object.keys(causes)[0], memory: '',
-    });
-    const [showForm, setShowForm] = useState(true);
-    const [errorMessage, setErrorMessage] = useState('');
-    const [showSuccess, setShowSuccess] = useState(false);
-
-    const handleInputChange = (e) => {
-        setErrorMessage('');
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-    };
-    
-    const handleTierSelect = (amount) => {
-        setFormData(prev => ({ ...prev, amount }));
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (!formData.name || !formData.amount || !formData.bitsId) {
-            setErrorMessage('Please fill in your Name, BITS ID, and Donation Amount.');
-            return;
-        }
-        const newDonation = { id: donations.length + 1, ...formData, amount: parseInt(formData.amount, 10) || 0 };
-        setDonations([newDonation, ...donations]);
-        setFormData({ name: '', bitsId: '', role: '', location: '', amount: '', region: 'North', department: 'CS', cause: Object.keys(causes)[0], memory: '' });
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 5000); // Hide success message after 5 seconds
-    };
-
-    const topIndividualDonors = useMemo(() => [...donations].sort((a, b) => b.amount - a.amount).slice(0, 5), [donations]);
-    const topDonorsByDepartment = useMemo(() => {
-        const grouped = donations.reduce((acc, donation) => {
-            const { department } = donation;
-            if (!acc[department]) acc[department] = [];
-            acc[department].push(donation);
-            return acc;
-        }, {});
-        Object.keys(grouped).forEach(department => {
-            grouped[department] = grouped[department].sort((a, b) => b.amount - a.amount).slice(0, 5);
-        });
-        return grouped;
-    }, [donations]);
-    
-    const causeTotals = useMemo(() => {
-        return donations.reduce((acc, { cause, amount }) => {
-            if (acc[cause]) acc[cause] += amount;
-            else acc[cause] = amount;
-            return acc;
-        }, {});
-    }, [donations]);
+    const [ambassadors, setAmbassadors] = useState(initialAmbassadors);
+    const [showModal, setShowModal] = useState(false);
 
     const totalRaised = useMemo(() => donations.reduce((sum, d) => sum + d.amount, 0), [donations]);
+    const totalDonors = useMemo(() => donations.length, [donations]);
+    const progress = useMemo(() => (totalRaised / campaignGoal) * 100, [totalRaised]);
+
+    const ambassadorStats = useMemo(() => {
+        return ambassadors.map(ambassador => {
+            const influencedDonations = donations.filter(d => d.referrerId === ambassador.id);
+            const influencedAmount = influencedDonations.reduce((sum, d) => sum + d.amount, 0);
+            const influencedCount = influencedDonations.length;
+            const influencedDisciplines = [...new Set(influencedDonations.map(d => d.discipline))].length;
+            const influencedCountries = [...new Set(influencedDonations.map(d => d.location))].length;
+            return { ...ambassador, influencedAmount, influencedCount, influencedDisciplines, influencedCountries };
+        });
+    }, [donations, ambassadors]);
+
+    const topInfluencers = useMemo(() => [...ambassadorStats].sort((a, b) => b.influencedCount - a.influencedCount).slice(0, 3), [ambassadorStats]);
+    const disciplineChampions = useMemo(() => [...ambassadorStats].sort((a, b) => b.influencedDisciplines - a.influencedDisciplines).slice(0, 3), [ambassadorStats]);
+    const globalConnectors = useMemo(() => [...ambassadorStats].sort((a, b) => b.influencedCountries - a.influencedCountries).slice(0, 3), [ambassadorStats]);
+
+    const bhawanBattle = useMemo(() => {
+        const bhawans = donations.reduce((acc, d) => {
+            acc[d.bhawan] = (acc[d.bhawan] || 0) + d.amount;
+            return acc;
+        }, {});
+        return Object.entries(bhawans).sort((a, b) => b[1] - a[1]);
+    }, [donations]);
+
+    const DonationForm = () => {
+        const [formData, setFormData] = useState({ name: '', bitsId: '', amount: '', bhawan: 'Ram', discipline: 'CS', referrerId: '1', location: 'India', anonymous: false, message: '', optIn: false });
+
+        const handleSubmit = (e) => {
+            e.preventDefault();
+            const newDonation = { id: donations.length + 1, ...formData, amount: parseInt(formData.amount), referrerId: parseInt(formData.referrerId) };
+            setDonations(prev => [newDonation, ...prev]);
+            if (formData.optIn && !ambassadors.find(a => a.name === formData.name)) {
+                setAmbassadors(prev => [...prev, { id: ambassadors.length + 1, name: formData.name }]);
+            }
+            setShowModal(false);
+        };
+
+        return (
+            <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+                <Card className="w-full max-w-2xl relative">
+                    <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 text-gray-400 hover:text-white"><X /></button>
+                    <h2 className="text-2xl font-bold text-white mb-4">Make Your Contribution</h2>
+                    <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label className="text-sm font-semibold text-gray-400">Full Name</label><input type="text" onChange={e => setFormData({...formData, name: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg focus:ring-2 focus:ring-indigo-500" required /></div>
+                            <div><label className="text-sm font-semibold text-gray-400">BITS ID</label><input type="text" onChange={e => setFormData({...formData, bitsId: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg focus:ring-2 focus:ring-indigo-500" required /></div>
+                        </div>
+                        <div><label className="text-sm font-semibold text-gray-400">Amount (INR)</label><input type="number" onChange={e => setFormData({...formData, amount: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg focus:ring-2 focus:ring-indigo-500" required /></div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label className="text-sm font-semibold text-gray-400">Bhawan</label><select onChange={e => setFormData({...formData, bhawan: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg"><option>Ram</option><option>Gandhi</option><option>Shankar</option><option>Vyas</option><option>Meera</option></select></div>
+                            <div><label className="text-sm font-semibold text-gray-400">Discipline</label><select onChange={e => setFormData({...formData, discipline: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg"><option>CS</option><option>EEE</option><option>Mech</option><option>Chem</option></select></div>
+                        </div>
+                        <div><label className="text-sm font-semibold text-gray-400">Ambassador / Referrer</label><select onChange={e => setFormData({...formData, referrerId: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg">{ambassadors.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+                        <div><label className="text-sm font-semibold text-gray-400">Message to Batch</label><textarea onChange={e => setFormData({...formData, message: e.target.value})} className="mt-1 w-full p-2 bg-gray-700/50 border border-gray-600/80 rounded-lg" rows="2"></textarea></div>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center"><input id="anon" type="checkbox" onChange={e => setFormData({...formData, anonymous: e.target.checked})} className="h-4 w-4 rounded bg-gray-700 border-gray-600 text-indigo-600" /><label htmlFor="anon" className="ml-2 text-sm text-gray-300">Donate Anonymously</label></div>
+                            <div className="flex items-center"><input id="optin" type="checkbox" onChange={e => setFormData({...formData, optIn: e.target.checked})} className="h-4 w-4 rounded bg-gray-700 border-gray-600 text-indigo-600" /><label htmlFor="optin" className="ml-2 text-sm text-gray-300">Join as an Ambassador!</label></div>
+                        </div>
+                        <button type="submit" className="w-full mt-4 p-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition-colors">Submit Donation</button>
+                    </form>
+                </Card>
+            </div>
+        );
+    };
 
     return (
-        <div className="bg-[#fdf6e3] min-h-screen font-['Lora',_serif] text-[#000080] p-4 sm:p-6 md:p-8" style={{backgroundImage: `url('https://www.transparenttextures.com/patterns/old-wall.png')`}}>
-            <style>{`@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap');`}</style>
+        <div className="bg-gray-900 min-h-screen font-['Inter',_sans-serif] text-gray-300 p-4 sm:p-6 md:p-8">
+            <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'); body { background-color: #111827; }`}</style>
+            
+            {showModal && <DonationForm />}
+
             <div className="max-w-7xl mx-auto">
-                <header className="text-center mb-12">
-                    <img src="https://upload.wikimedia.org/wikipedia/en/thumb/d/d3/BITS_Pilani-Logo.svg/1200px-BITS_Pilani-Logo.svg.png" alt="BITS Pilani Logo" className="w-24 h-24 mx-auto mb-4 bg-white p-2 rounded-full shadow-lg" />
-                    <h1 className="text-4xl md:text-5xl font-bold text-[#000080]">Batch of 2000: Silver Jubilee Fund</h1>
-                    <p className="text-xl text-[#a0522d] mt-3">25 Years of BITSian Brilliance. Let's Give Back.</p>
+                <header className="text-center mb-8">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/thumb/d/d3/BITS_Pilani-Logo.svg/1200px-BITS_Pilani-Logo.svg.png" alt="BITS Pilani Logo" className="w-20 h-20 mx-auto mb-4 bg-gray-200 p-2 rounded-full" />
+                    <h1 className="text-4xl md:text-5xl font-extrabold text-white">The Millennium Legacy Catalyst</h1>
+                    <p className="text-lg text-gray-400 mt-2">Batch of 2000 - Silver Jubilee Fund</p>
                 </header>
 
-                <Card className="mb-12">
-                    <h2 className="text-2xl font-bold text-center text-[#000080] mb-4">Progress Towards Our Goals</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {Object.entries(causes).map(([name, { goal, icon }]) => (
-                            <ProgressBar key={name} cause={name} current={causeTotals[name] || 0} goal={goal} icon={icon} />
-                        ))}
+                {/* --- Top Stats & Progress --- */}
+                <Card className="mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                        <StatCard icon={<IndianRupee size={24} />} title="Total Raised" value={`₹${(totalRaised / 100000).toLocaleString('en-IN')} L`} color="bg-green-500/20 text-green-300" />
+                        <StatCard icon={<Users size={24} />} title="Total Donors" value={totalDonors} color="bg-sky-500/20 text-sky-300" />
+                        <StatCard icon={<Megaphone size={24} />} title="Ambassadors" value={ambassadors.length} color="bg-amber-500/20 text-amber-300" />
                     </div>
+                    <div className="mt-6">
+                        <div className="flex justify-between items-center mb-1 text-white">
+                            <span className="font-bold">Campaign Progress</span>
+                            <span className="font-bold">{progress.toFixed(2)}%</span>
+                        </div>
+                        <div className="w-full bg-gray-700/50 rounded-full h-4 border border-gray-600/50"><div className="bg-indigo-500 h-full rounded-full" style={{ width: `${progress}%` }}></div></div>
+                    </div>
+                     <button onClick={() => setShowModal(true)} className="w-full mt-6 p-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition-colors text-lg">Donate Now & Join the Movement</button>
                 </Card>
 
+                {/* --- Main Dashboard Grid --- */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* --- Left Column: Ambassador Central --- */}
                     <div className="lg:col-span-2 space-y-8">
                         <Card>
-                            <div className="flex justify-between items-center cursor-pointer" onClick={() => setShowForm(!showForm)}>
-                                <h2 className="text-2xl font-bold text-[#000080]">✍️ Join the Campaign</h2>
-                                <ChevronDown className={`w-6 h-6 text-[#a0522d] transition-transform duration-300 ${showForm ? 'rotate-180' : ''}`} />
-                            </div>
-                            {showForm && (
-                                <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-                                    {errorMessage && <p className="text-red-800 bg-red-100 border border-red-300 p-3 rounded-lg text-center">{errorMessage}</p>}
-                                    {showSuccess && <p className="text-green-800 bg-green-100 border border-green-300 p-3 rounded-lg text-center">Thank you for your generous donation! Consider sharing the campaign with fellow BITSians.</p>}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold text-[#a0522d]">Select Donation Tier</label>
-                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                            {donationTiers.map(tier => (
-                                                <button type="button" key={tier.name} onClick={() => handleTierSelect(tier.amount)} className={`p-2 border-2 rounded-lg flex items-center justify-center transition-all ${formData.amount === tier.amount ? 'bg-[#d2b48c] text-white border-[#a0522d]' : 'bg-[#f5e5c5] border-[#d2b48c] hover:bg-[#eaddc5]'}`}>
-                                                    <tier.icon className="w-5 h-5 mr-2" /> {tier.name}
-                                                </button>
-                                            ))}
+                            <h2 className="text-2xl font-bold text-white mb-4">Ambassador Central</h2>
+                            <div className="bg-gray-900/50 p-4 rounded-lg">
+                                <h3 className="text-lg font-semibold text-amber-400 mb-2">🌟 Weekly Spotlight 🌟</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {topInfluencers.map((amb, i) => (
+                                        <div key={amb.id} className="text-center p-3 bg-gray-800/70 rounded-lg">
+                                            <p className="font-bold text-white">{i+1}. {amb.name}</p>
+                                            <p className="text-sm text-gray-400">{amb.influencedCount} Donors | ₹{(amb.influencedAmount/100000).toFixed(1)}L</p>
                                         </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="mt-6">
+                                <h3 className="text-lg font-semibold text-white mb-2">Leaderboards</h3>
+                                <div className="space-y-4">
+                                    <div>
+                                        <p className="font-semibold text-indigo-300 flex items-center"><ThumbsUp size={16} className="mr-2"/>Top Influencers (by Donors)</p>
+                                        <ol className="list-decimal list-inside text-gray-300 mt-1">
+                                            {topInfluencers.map(a => <li key={a.id}>{a.name} ({a.influencedCount} donors)</li>)}
+                                        </ol>
                                     </div>
-                                    <div><label className="text-sm font-semibold text-[#a0522d]">Or Enter Custom Amount (INR)</label><input type="number" name="amount" value={formData.amount} onChange={handleInputChange} className="mt-1 w-full p-2 border border-[#d2b48c] rounded-lg bg-white" /></div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div><label className="text-sm font-semibold text-[#a0522d]">Full Name</label><input type="text" name="name" value={formData.name} onChange={handleInputChange} className="mt-1 w-full p-2 border border-[#d2b48c] rounded-lg bg-white" /></div>
-                                        <div><label className="text-sm font-semibold text-[#a0522d]">BITS ID</label><input type="text" name="bitsId" value={formData.bitsId} onChange={handleInputChange} className="mt-1 w-full p-2 border border-[#d2b48c] rounded-lg bg-white" /></div>
+                                    <div>
+                                        <p className="font-semibold text-indigo-300 flex items-center"><Briefcase size={16} className="mr-2"/>Discipline Champions (by Reach)</p>
+                                        <ol className="list-decimal list-inside text-gray-300 mt-1">
+                                            {disciplineChampions.map(a => <li key={a.id}>{a.name} ({a.influencedDisciplines} disciplines)</li>)}
+                                        </ol>
                                     </div>
-                                    <div><label className="text-sm font-semibold text-[#a0522d]">Donation Cause</label><select name="cause" value={formData.cause} onChange={handleInputChange} className="mt-1 w-full p-2 border border-[#d2b48c] rounded-lg bg-white"><option disabled>Select a Cause</option>{Object.keys(causes).map(c => <option key={c}>{c}</option>)}</select></div>
-                                    <div><label className="text-sm font-semibold text-[#a0522d]">Share a Memory (Optional)</label><textarea name="memory" value={formData.memory} onChange={handleInputChange} className="mt-1 w-full p-2 border border-[#d2b48c] rounded-lg bg-white" rows="3" placeholder="e.g., Late night project sessions at the IPC!"></textarea></div>
-                                    <button type="submit" className="w-full mt-4 p-3 bg-[#000080] text-white font-bold rounded-lg hover:bg-[#a0522d] transition-colors">Pledge My Support!</button>
-                                </form>
-                            )}
+                                    <div>
+                                        <p className="font-semibold text-indigo-300 flex items-center"><Globe size={16} className="mr-2"/>Global Connectors (by Countries)</p>
+                                        <ol className="list-decimal list-inside text-gray-300 mt-1">
+                                            {globalConnectors.map(a => <li key={a.id}>{a.name} ({a.influencedCountries} countries)</li>)}
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
                         </Card>
-
                         <Card>
-                            <h2 className="text-2xl font-bold text-[#000080] mb-4">Recent Donations</h2>
-                            <div className="max-h-[400px] overflow-y-auto pr-2">
-                                <ul className="space-y-4">
-                                    {donations.map(d => (
-                                        <li key={d.id} className="p-3 border-l-4 border-[#d2b48c] bg-[#fdf6e3]">
-                                            <div className="flex justify-between items-start">
-                                                <span className="font-bold text-[#000080]">{d.name}</span>
-                                                <span className="font-bold text-lg text-[#a0522d]">₹{d.amount.toLocaleString('en-IN')}</span>
+                            <h2 className="text-2xl font-bold text-white mb-4">Live Challenges</h2>
+                            <div className="space-y-6">
+                                <div>
+                                    <h3 className="text-lg font-bold text-rose-400 mb-2">Bhawan Battle</h3>
+                                    <div className="space-y-2">
+                                        {bhawanBattle.map(([bhawan, amount]) => (
+                                            <div key={bhawan}>
+                                                <p className="text-sm font-semibold text-white">{bhawan} - ₹{(amount/100000).toFixed(1)}L</p>
+                                                <div className="w-full bg-gray-700/50 rounded-full h-2.5"><div className="bg-rose-500 h-full rounded-full" style={{width: `${(amount / bhawanBattle[0][1]) * 100}%`}}></div></div>
                                             </div>
-                                            <p className="text-sm text-[#a0522d]">{d.cause}</p>
-                                            {d.memory && <p className="mt-2 text-sm text-gray-700 italic border-t border-dashed border-[#d2b48c] pt-2">"{d.memory}"</p>}
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+                    </div>
+
+                    {/* --- Right Column: Recognition & Unlocks --- */}
+                    <div className="space-y-8">
+                        <Card>
+                            <h2 className="text-2xl font-bold text-white mb-4">Milestone Unlocks</h2>
+                            <div className="relative">
+                                {/* Vertical line */}
+                                <div className="absolute left-3 top-1 bottom-1 w-0.5 bg-gray-700"></div>
+                                <ul className="space-y-6">
+                                    {milestones.map((milestone, i) => (
+                                        <li key={i} className="flex items-center">
+                                            <div className={`z-10 w-6 h-6 rounded-full flex items-center justify-center ${totalRaised >= milestone.threshold ? 'bg-green-500' : 'bg-gray-600'}`}>
+                                                {totalRaised >= milestone.threshold && <Star size={14} className="text-white"/>}
+                                            </div>
+                                            <div className="ml-4">
+                                                <p className={`font-semibold ${totalRaised >= milestone.threshold ? 'text-white' : 'text-gray-500'}`}>{milestone.reward}</p>
+                                                <p className={`text-sm ${totalRaised >= milestone.threshold ? 'text-green-400' : 'text-gray-600'}`}>Target: ₹{(milestone.threshold/10000000).toFixed(1)} Cr</p>
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
                             </div>
                         </Card>
-                    </div>
-
-                    <div className="space-y-8">
-                        <Card><h2 className="text-xl font-bold text-[#000080] mb-2">🏆 Top 5 Donors (Overall)</h2><ul>{topIndividualDonors.map((donor, i) => (<LeaderboardItem key={donor.id} rank={i + 1} name={donor.name} amount={donor.amount} icon={<Award size={20} className="text-[#d4af37]"/>} />))}</ul></Card>
-                        <Card><h2 className="text-xl font-bold text-[#000080] mb-2">🏛️ Departmental Top Donors</h2>
-                            {Object.entries(topDonorsByDepartment).map(([department, topDonors]) => (
-                                <div key={department} className="mt-4">
-                                    <h3 className="font-semibold text-lg text-[#a0522d] mb-2">{department}</h3>
-                                    <ul>{topDonors.map((donor, i) => (<LeaderboardItem key={donor.id} rank={i + 1} name={donor.name} amount={donor.amount} icon={<Gift size={20} className="text-pink-600" />} />))}</ul>
-                                </div>
-                            ))}
+                         <Card>
+                            <h2 className="text-2xl font-bold text-white mb-4">Digital Donor Wall</h2>
+                             <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
+                                 {donations.filter(d => !d.anonymous).map(d => (
+                                     <div key={d.id} className="p-2 bg-gray-800/70 rounded-md text-sm">
+                                         <p className="font-semibold text-white">{d.name}</p>
+                                         {d.message && <p className="text-gray-400 italic">"{d.message}"</p>}
+                                     </div>
+                                 ))}
+                             </div>
                         </Card>
                     </div>
                 </div>
-
-                <footer className="text-center mt-16 pt-8 border-t border-[#d2b48c]">
-                    <p className="text-sm text-[#a0522d]">Made with ❤️ for the BITS Pilani Batch of 2000.</p>
-                </footer>
             </div>
         </div>
     );
